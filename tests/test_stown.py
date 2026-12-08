@@ -107,6 +107,9 @@ class TestStown(unittest.TestCase):
     def test_linkto_existing(self):
         self.assertEqual(linkto(self.args, ".", DATADIR), Status.FORBIDDEN)
 
+    def test_linkto_identical(self):
+        self.assertEqual(linkto(self.args, XJSON, XJSON), Status.IDENTICAL)
+
     def test_linkto_unsupported_action(self):
         a = self.parse_args(["-f"])
         a.action = "smile"
