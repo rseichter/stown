@@ -104,11 +104,17 @@ class TestStown(unittest.TestCase):
         p = obtain_permit(self.args, XJSON, XJSON)
         self.assertTrue(p.is_denied())
 
-    def test_linkto_existing(self):
+    def test_linkto_forbidden(self):
         self.assertEqual(linkto(self.args, ".", DATADIR), Status.FORBIDDEN)
 
     def test_linkto_identical(self):
         self.assertEqual(linkto(self.args, XJSON, XJSON), Status.IDENTICAL)
+
+    def test_linkto_idempotent(self):
+        rnd = random_name()
+        self.assertEqual(linkto(self.args, rnd, XJSON), Status.OK)
+        self.assertEqual(linkto(self.args, rnd, XJSON), Status.OK)
+        os.unlink(rnd)
 
     def test_linkto_unsupported_action(self):
         a = self.parse_args(["-f"])

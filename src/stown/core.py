@@ -145,7 +145,7 @@ def linkto(args: Namespace, target, source) -> Status:
             if readlink(target) == source:
                 log.info(f"Target {target} already links to {source}")
                 return Status.OK
-        except OSError:
+        except OSError:  # pragma: no cover
             log.warn(f"Error reading {target} (possibly broken link)")
             pass
     if obtain_permit(args, target, source).is_denied():
