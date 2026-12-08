@@ -21,7 +21,7 @@ from logging import getLogger
 from os import getcwd
 from sys import stdout
 
-COMMIT_SHA = "db361ab"
+COMMIT_SHA = "4a76383"
 ID = "stown"
 VERSION = "1.2.2.dev1"
 
