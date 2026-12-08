@@ -4,6 +4,15 @@ Change log
 "For those with an eye for the finer details, we salute you." _(Frankie Goes To
 Hollywood)_
 
+Release 1.2.2.dev1
+------------------
+
+2026-12-08: Bugfix pre-release
+
+- Fix: Make the creation of symlinks an idempotent operation. Existing links
+  are no longer deleted and created anew, thus avoiding issues related to file
+  system modification times.
+
 Release 1.2.1
 -------------
 
