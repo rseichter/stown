@@ -181,8 +181,12 @@ class TestStown(unittest.TestCase):
         st = stown(self.args, ".", ["."])
         self.assertEqual(st, Status.IDENTICAL)
 
-    def test_remove(self):
-        self.assertFalse(remove(XJSON, dry_run=True))
+    def test_remove_dry(self):
+        remove("/any/path", dry_run=True)
+
+    def test_remove_missing(self):
+        with self.assertRaises(FileNotFoundError):
+            remove("/missing/path", dry_run=False)
 
     def test_stown(self):
         st = stown(self.args, self.args.target, self.args.source)

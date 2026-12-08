@@ -21,6 +21,7 @@ from enum import Enum
 from os import environ
 from os import listdir
 from os import path
+from os import readlink
 from os import remove as os_remove
 from os import stat
 from os import symlink
@@ -77,14 +78,13 @@ def parsed_filename(fn: str, ignore_dot_prefix=False) -> str:
     return fn
 
 
-def remove(somepath, dry_run=True) -> bool:
+def remove(somepath, dry_run=True):
     if dry_run:
         suffix = " (dry)"
     else:
         suffix = ""
         os_remove(somepath)
     log.debug(f"removed {somepath}{suffix}")
-    return not dry_run
 
 
 def pathto(somepath, want_abspath: bool, relpath_start=None):
@@ -132,7 +132,22 @@ def obtain_permit(args: Namespace, target, source) -> Permit:
 
 
 def linkto(args: Namespace, target, source) -> Status:
+    """
+    Idempotent link/unlink target to source. If target is already a symlink
+    pointing to the correct source, it is a no-op.
+    """
+    # Normalize source against the parent directory of the target
     source = pathto(source, args.absolute, path.dirname(target))
+    if is_same_file(target, source):
+        return fail(f"Target {target} is identical to source", Status.IDENTICAL)
+    if path.islink(target):  # Idempotency check
+        try:
+            if readlink(target) == source:
+                log.info(f"Target {target} already links to {source}")
+                return Status.OK
+        except OSError:
+            log.warn(f"Error reading {target} (possibly broken link)")
+            pass
     if obtain_permit(args, target, source).is_denied():
         return fail(f"Target {target} denied", Status.FORBIDDEN)
     if not args.dry_run:
