@@ -4,14 +4,16 @@ Change log
 "For those with an eye for the finer details, we salute you." _(Frankie Goes To
 Hollywood)_
 
-Release 1.2.2.dev1
-------------------
+Release 1.3.0
+-------------
 
-2026-12-08: Bugfix pre-release
+2026-12-11: Feature release
 
-- Fix: Make the creation of symlinks an idempotent operation. Existing links
-  are no longer deleted and created anew, thus avoiding issues related to file
-  system modification times.
+- Creating of symlinks is now an idempotent operation. Already existing links
+  are no longer unnecessarily deleted and created anew.
+
+- Broken links are now replaced and a warning is reported, instead of causing
+  stown to abort with an error message.
 
 Release 1.2.1
 -------------

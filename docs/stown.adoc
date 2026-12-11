@@ -2,7 +2,7 @@
 Ralph Seichter <stown@seichter.de>
 :doctype: article
 :revdate: {docdate}
-:revnumber: 1.3.0.dev1
+:revnumber: 1.3.0
 :version-label!:
 :copyright: © 2025,2026 Ralph Seichter
 :encoding: UTF-8
