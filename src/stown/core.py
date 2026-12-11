@@ -143,10 +143,10 @@ def linkto(args: Namespace, target, source) -> Status:
     if path.islink(target):  # Idempotency check
         try:
             if readlink(target) == source:
-                log.info(f"Target {target} already links to {source}")
+                log.debug(f"Link {target} -> {source} already exists")
                 return Status.OK
         except OSError:  # pragma: no cover
-            log.warn(f"Error reading {target} (possibly broken link)")
+            log.warn(f"Cannot read {target} -- possible broken link")
             pass
     if obtain_permit(args, target, source).is_denied():
         return fail(f"Target {target} denied", Status.FORBIDDEN)
@@ -154,7 +154,7 @@ def linkto(args: Namespace, target, source) -> Status:
         if path.lexists(target):
             remove(target, args.dry_run)
         if args.action == "link":
-            log.info(f"{target} -> {source}")
+            log.info(f"Link {target} -> {source}")
             symlink(source, target)
         elif args.action != "unlink":
             # Should only happen during unit tests, thanks to argparse.

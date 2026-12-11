@@ -23,7 +23,7 @@ from sys import stdout
 
 COMMIT_SHA = "4a76383"
 ID = "stown"
-VERSION = "1.2.2.dev1"
+VERSION = "1.2.2.dev2"
 
 log = getLogger(ID)
 
