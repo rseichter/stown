@@ -19,6 +19,7 @@ pdocs ……………… Publish documentation.
 pypi ………………… Upload artifacts to PyPI.
 setup ……………… Setup Python virtual environment.
 setver …………… Set version number.
+stamp ……………… Stamp with latest commit SHA.
 test ………………… Run unit tests.
 
 endef
