@@ -133,14 +133,15 @@ def obtain_permit(args: Namespace, target, source) -> Permit:
 
 def linkto(args: Namespace, target, source) -> Status:
     """
-    Idempotent link/unlink target to source. If target is already a symlink
+    Link/unlink target to source. If target is already a symlink
     pointing to the correct source, it is a no-op.
     """
     # Normalize source against the parent directory of the target
     source = pathto(source, args.absolute, path.dirname(target))
     if is_same_file(target, source):
         return fail(f"Target {target} is identical to source", Status.IDENTICAL)
-    if path.islink(target):  # Idempotency check
+    if args.action == "link" and path.islink(target):
+        # Idempotency check for link action
         try:
             if readlink(target) == source:
                 log.debug(f"Link {target} -> {source} already exists")

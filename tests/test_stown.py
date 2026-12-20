@@ -210,12 +210,13 @@ class TestStown(unittest.TestCase):
         st = stown(self.args, self.args.target, [random_name()])
         self.assertTrue(st.is_ok())
 
-    def test_unlink(self):
-        a = self.parse_args(["-a", "unlink", "-f"])
+    def test_unlink_random(self):
+        a = self.parse_args(["-a", "unlink"])
         t = random_tmp()
         os.symlink(XJSON, t)
         st = stown(a, t, [XJSON])
         self.assertTrue(st.is_ok())
+        self.assertFalse(path.lexists(t))
 
     def test_override_target(self):
         a = self.parse_args(["--override", r"\.(py|tmp)$"])
