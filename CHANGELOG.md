@@ -4,6 +4,14 @@ Change log
 "For those with an eye for the finer details, we salute you." _(Frankie Goes To
 Hollywood)_
 
+Release 1.3.1
+-------------
+
+2026-12-20: Bugfix release
+
+- Unlinking could fail without being registered by the unit test meant to
+  catch this. Both the bug itself and the test have been fixed.
+
 Release 1.3.0
 -------------
 

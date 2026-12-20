@@ -80,7 +80,9 @@ cov:	fmt lint
 	coverage report -m
 
 test:
+	rm -fr tests/tmp tests/*.log
 	$(pyenv) python -m unittest discover -s tests -f
+#	$(pyenv) python -m unittest discover -s tests -f -k test_unlink_random -v
 
 pypi:
 	twine check dist/*
