@@ -14,13 +14,13 @@ jobs:
     environment:
       name: release
     env:
-      PYTHONPATH: ${{ vars.PYTHONPATH }}
+      PYTHONPATH: src
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14'
 
@@ -43,7 +43,7 @@ jobs:
         run: python -m build
 
       - name: Upload build results
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dists
           path: dist/
@@ -53,6 +53,7 @@ jobs:
     needs:
       - build
     permissions:
+      contents: read
       # IMPORTANT: this permission is mandatory for trusted publishing
       id-token: write
 
@@ -67,13 +68,13 @@ jobs:
 
     steps:
       - name: Retrieve artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dists
           path: dist/
 
       - name: Publish artifacts to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           packages-dir: dist/
           verbose: true

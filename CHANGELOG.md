@@ -4,6 +4,18 @@ Change log
 "For those with an eye for the finer details, we salute you." _(Frankie Goes To
 Hollywood)_
 
+Release 1.4.0.dev2
+------------------
+
+TBA
+
+- Behaviour change: Symlinks which leave the target tree are now left alone,
+  because they were probably created manually/deliberately. Previous stown
+  releases could be forced to clobber these links.
+
+- Added a bunch of tests to verify that stown behaves properly then users
+  attempt to make it escape the directory tree.
+
 Release 1.3.1
 -------------
 

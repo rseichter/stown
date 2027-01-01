@@ -1,5 +1,5 @@
 """
-Copyright © 2025,2026 Ralph Seichter
+Copyright © 2025-2027 Ralph Seichter
 
 This file is part of "stown".
 
@@ -21,9 +21,9 @@ from logging import getLogger
 from os import getcwd
 from sys import stdout
 
-COMMIT_SHA = "9a6520b"
+COMMIT_SHA = "52141ec"
 ID = "stown"
-VERSION = "1.3.1"
+VERSION = "1.4.0.dev2"
 
 log = getLogger(ID)
 

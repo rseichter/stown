@@ -1,5 +1,5 @@
 """
-Copyright © 2025,2026 Ralph Seichter
+Copyright © 2025-2027 Ralph Seichter
 
 This file is part of "stown".
 
@@ -16,18 +16,27 @@ You should have received a copy of the GNU General Public License along with
 stown. If not, see <https://www.gnu.org/licenses/>.
 """
 
-import argparse
-import json
-import os
-import shutil
 import subprocess
-import tempfile
 import unittest
-import uuid
-from os import path
-from typing import List
+from os import makedirs
+from os import readlink
+from os import symlink
+from os import unlink
+from os.path import isabs
+from os.path import islink
+from os.path import join
+from os.path import lexists
+from shutil import move
+from tempfile import gettempdir
 
-from stown.__main__ import arg_parser
+from test_base import DATADIR
+from test_base import LJSON
+from test_base import TMPDIR
+from test_base import XJSON
+from test_base import StownTestCase
+from test_base import random_name
+from test_base import random_tmp
+
 from stown.core import Status
 from stown.core import getenv
 from stown.core import linkto
@@ -36,55 +45,19 @@ from stown.core import parsed_filename
 from stown.core import pathto
 from stown.core import remove
 from stown.core import stown
-from stown.log import init_logging
-
-DATADIR = "data"
-TMPDIR = "tmp"
-LJSON = "latest.json"
-XJSON = "expected.json"
 
 
-def load_json(path):
-    with open(path, "rt") as f:
-        return json.load(f)
-
-
-def random_name(prefix="stown.", suffix="") -> str:
-    return f"{prefix}{uuid.uuid4()}{suffix}"
-
-
-def random_tmp(tmpdir=TMPDIR, suffix=".stown") -> str:
-    return path.join(tmpdir, random_name(suffix=suffix))
-
-
-class TestStown(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        init_logging("DEBUG", "tests/test.log")
-
-    def setUp(self):
-        os.chdir(path.dirname(__file__))
-        self.args = self.parse_args()
-        if path.exists(TMPDIR):  # pragma: no cover
-            shutil.rmtree(TMPDIR)
-        os.mkdir(TMPDIR)
-        os.mkdir(path.join(TMPDIR, "healthy"))
-
-    def parse_args(self, flags: List[str] = []) -> argparse.Namespace:
-        return arg_parser().parse_args(flags + [TMPDIR, DATADIR])
-
-    def assert_json_equal(self, checkme: str, expected: str):
-        c = load_json(checkme)
-        x = load_json(expected)
-        self.assertEqual(c, x)
-
+class TestStown(StownTestCase):
     def test_getenv_default(self):
+        """Check default value."""
         self.assertEqual(getenv(random_name(), XJSON), XJSON)
 
     def test_getenv_known_key(self):
+        """Check known-to-exist key."""
         self.assertIsNotNone(getenv("LANG"))
 
     def test_permit_denied(self):
+        """Ensure permission is withheld."""
         p = obtain_permit(self.args, ".", DATADIR)
         self.assertTrue(p.is_denied())
 
@@ -94,36 +67,44 @@ class TestStown(unittest.TestCase):
             print(file=f)
         a = self.parse_args(["--force"])
         p = obtain_permit(a, rnd, XJSON)
+        """Ensure permission is force-granted."""
         self.assertTrue(p.is_forced())
 
     def test_permit_granted(self):
+        """Ensure permission is granted for a non-existing name."""
         p = obtain_permit(self.args, random_name(), XJSON)
         self.assertTrue(p.is_granted())
 
     def test_permit_identical_files(self):
+        """No permission for identical files."""
         p = obtain_permit(self.args, XJSON, XJSON)
         self.assertTrue(p.is_denied())
 
     def test_linkto_forbidden(self):
+        """Check status: forbidden."""
         self.assertEqual(linkto(self.args, ".", DATADIR), Status.FORBIDDEN)
 
     def test_linkto_identical(self):
+        """Check status: identical."""
         self.assertEqual(linkto(self.args, XJSON, XJSON), Status.IDENTICAL)
 
     def test_linkto_idempotent(self):
+        """Check matching status for idempotent op."""
         rnd = random_name()
         self.assertEqual(linkto(self.args, rnd, XJSON), Status.OK)
         self.assertEqual(linkto(self.args, rnd, XJSON), Status.OK)
-        os.unlink(rnd)
+        unlink(rnd)
 
     def test_linkto_unsupported_action(self):
+        """Check status: requested action is unknown."""
         a = self.parse_args(["-f"])
         a.action = "smile"
         t = random_tmp()
-        os.symlink(XJSON, t)
+        symlink(XJSON, t)
         self.assertEqual(linkto(a, t, XJSON), Status.ACTION_UNKNOWN)
 
     def test_linkto_existing_force(self):
+        """Ensure that forced link creation succeeds."""
         rnd = random_tmp()
         with open(rnd, "wt") as f:
             print(file=f)
@@ -132,14 +113,60 @@ class TestStown(unittest.TestCase):
         self.assertTrue(ln.is_ok())
 
     def test_unlink_nonexistent(self):
+        """Unlinking of non-existent symlink is a no-op."""
         a = self.parse_args(["--action", "unlink"])
         ln = linkto(a, random_name(), XJSON)
         self.assertTrue(ln.is_ok())
 
     def test_linkto_existing_force_dry(self):
+        """Anything goes with the combination of --dry and --force."""
         a = self.parse_args(["-d", "-f"])
         ln = linkto(a, ".", XJSON)
         self.assertTrue(ln.is_ok())
+
+    def test_linkto_escape_via_symlinked_dir(self):
+        """Force must not modify a link that traverses out of the tree."""
+        a = self.parse_args(["--force"])
+        makedirs(join(self.outside, "foo"))
+        symlink(self.outside, join(TMPDIR, "bar"))
+        t = random_tmp()
+        # Points at 'foo' reachable only through the symlink.
+        symlink("bar/foo", t)
+        self.assertEqual(linkto(a, t, DATADIR, TMPDIR), Status.ESCAPING_LINK)
+        self.assertTrue(islink(t))
+        self.assertEqual(readlink(t), "bar/foo", msg="must not be modified")
+
+    def test_linkto_escape_force(self):
+        """Force does not apply to links escaping the target tree."""
+        a = self.parse_args(["--force"])
+        t = random_tmp()
+        symlink(f"../{XJSON}", t)
+        self.assertEqual(linkto(a, t, DATADIR, TMPDIR), Status.ESCAPING_LINK)
+        self.assertTrue(islink(t))
+
+    def test_stown_escape_force(self):
+        """Equivalent test through stown(), not just linkto().
+
+        Checks what test_linkto_escape_force() does, but through
+        a different path.
+        """
+        a = self.parse_args(["--force"])
+        t = random_tmp()
+        symlink(f"../{XJSON}", t)
+        self.assertEqual(stown(a, t, [DATADIR]), Status.ESCAPING_LINK)
+        self.assertTrue(islink(t))
+
+    def test_linkto_escape_unlink(self):
+        """Unlink action must not remove escaping links."""
+        a = self.parse_args(["--action", "unlink"])
+        t = random_tmp()
+        symlink(f"../{XJSON}", t)
+        self.assertEqual(linkto(a, t, DATADIR, TMPDIR), Status.ESCAPING_LINK)
+        self.assertTrue(islink(t))
+
+    def test_linkto_escape_new(self):
+        """A new target is not considered an escaping link."""
+        self.assertTrue(linkto(self.args, random_tmp(), DATADIR, TMPDIR).is_ok())
 
     def test_maxdepth(self):
         a = self.parse_args(["--depth", "0"])
@@ -157,8 +184,8 @@ class TestStown(unittest.TestCase):
     def test_stown_link(self):
         a = self.args
         b = random_tmp()
-        c = path.join(DATADIR, "salt")
-        os.symlink(c, b)
+        c = join(DATADIR, "salt")
+        symlink(c, b)
         self.assertEqual(stown(a, b, [c]), Status.FORBIDDEN)
 
     def test_linkto_new(self):
@@ -184,7 +211,7 @@ class TestStown(unittest.TestCase):
 
     def test_pathto(self):
         ap = pathto(XJSON, want_abspath=True)
-        self.assertTrue(path.isabs(ap))
+        self.assertTrue(isabs(ap))
 
     def test_same_file(self):
         st = stown(self.args, ".", ["."])
@@ -200,10 +227,10 @@ class TestStown(unittest.TestCase):
     def test_stown(self):
         st = stown(self.args, self.args.target, self.args.source)
         self.assertTrue(st.is_ok())
-        tmp = random_tmp(tempfile.gettempdir(), suffix=".json")
+        tmp = random_tmp(gettempdir(), suffix=".json")
         subprocess.run(["tree", "-aJ", "-o", tmp, self.args.target])
         self.maxDiff = None
-        shutil.move(tmp, LJSON)
+        move(tmp, LJSON)
         self.assert_json_equal(LJSON, XJSON)
 
     def test_missing_source(self):
@@ -213,15 +240,15 @@ class TestStown(unittest.TestCase):
     def test_unlink_random(self):
         a = self.parse_args(["-a", "unlink"])
         t = random_tmp()
-        os.symlink(XJSON, t)
+        symlink(XJSON, t)
         st = stown(a, t, [XJSON])
         self.assertTrue(st.is_ok())
-        self.assertFalse(path.lexists(t))
+        self.assertFalse(lexists(t))
 
     def test_override_target(self):
         a = self.parse_args(["--override", r"\.(py|tmp)$"])
         t = random_tmp(suffix=".tmp")
-        os.symlink(XJSON, t)
+        symlink(XJSON, t)
         st = stown(a, t, [XJSON])
         self.assertTrue(st.is_ok())
 

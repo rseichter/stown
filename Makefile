@@ -1,5 +1,5 @@
 # vim: ft=make ts=4 sw=4 noet
-# Copyright © 2025,2026 Ralph Seichter
+# Copyright © 2025-2027 Ralph Seichter
 
 define usage
 
